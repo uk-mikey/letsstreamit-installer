@@ -204,12 +204,11 @@ MIRROR_FLOOR="${MIRROR_FLOOR:-installed}"
 # their own — an address they typed is theirs to fix, not ours to route around.
 #
 # Each line is a full URL; add a mirror by adding a line. Both archives mirrored
-# here carry 1.1.1 while this installer ships 1.1.5: they are behind the release
-# floor on purpose. When the primary host is unreachable, installing the
-# published 1.1.1 source beats failing, so check_archive_version warns once and
-# proceeds instead of stopping. It still refuses an archive older than the panel
-# already on the host, so a mirror can never downgrade a machine. Set
-# MIRROR_FLOOR=release to hold mirrors to the primary host's floor again.
+# here carry the 1.1.5 source this installer ships, so they satisfy the release
+# floor and install with no warning. MIRROR_FLOOR is the knob for the day one of
+# them falls behind: "installed" (default) takes an older archive with one
+# warning, provided it is not older than the panel already on the host, and
+# "release" holds mirrors to the primary host's floor instead.
 #
 # Google Drive serves the bytes to curl; OneDrive answers a non-browser client
 # with HTTP 403, so that entry only helps someone downloading the tarball by hand.
@@ -225,10 +224,9 @@ BACKUP_INSTALL_URL="https://raw.githubusercontent.com/uk-mikey/letsstreamit-inst
 # The release this installer ships: the source tree the primary host serves.
 # check_archive_version refuses any archive older than this from the primary host
 # and from any SOURCE_URL an operator names. A mirror may be older while
-# MIRROR_FLOOR=installed (the default) — it says so and proceeds — because the
-# only published archive is 1.1.1; the installed-version comparison still runs,
-# so nothing is ever downgraded. Bump with each release;
-# scripts/verify-installer.ts pins this to package.json.
+# MIRROR_FLOOR=installed (the default) — it says so and proceeds — and the
+# installed-version comparison still runs, so nothing is ever downgraded. Bump
+# with each release; scripts/verify-installer.ts pins this to package.json.
 SCRIPT_RELEASE="1.1.5"
 # A hosted manifest (src/lib/hosted-manifest.ts) can supply the source URL and the
 # version being installed; an explicit SOURCE_URL always wins over it.
@@ -1618,8 +1616,7 @@ check_archive_version() {
   [ -n "$GUARD_ARCHIVE" ] || return 0
   # Release floor. The primary host, and any SOURCE_URL an operator names, must
   # not serve anything older than this installer. A backup mirror may, while
-  # MIRROR_FLOOR=installed: the only published archive is 1.1.1 against a 1.1.5
-  # installer, and an older working panel beats a failed install. The
+  # MIRROR_FLOOR=installed — an older working panel beats a failed install. The
   # installed-version comparison below still refuses to go backwards, so this can
   # only fill a fresh install or move a host forward.
   if version_newer "$SCRIPT_RELEASE" "$GUARD_ARCHIVE"; then
