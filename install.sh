@@ -198,14 +198,15 @@ DEFAULT_SOURCE_URL="https://onair.letsstreamit.com/source"
 # anything older, so a mirror that has fallen behind is skipped with a warning
 # and an install can never go backwards.
 #
-# The list ships empty on purpose. No 1.1.5 source tarball is published on any
-# reachable host — the site-source release carries no asset, letsstreamit-panel
-# is empty, the FreeBuff hosts are paused for the month, and the Wayback Machine
-# has no capture — so there is nothing honest to list here. A 1.1.1 archive would
-# download and then be refused by the version floor, which is worse than having no
-# fallback at all: it delays the failure and looks like a working mirror in the
-# log. Add a 1.1.5-or-newer archive URL below to turn the fallback on.
-BACKUP_SOURCE_URLS=""
+# Both archives mirrored here today carry 1.1.1, so the 1.1.5 floor refuses them:
+# the list is wired and tries each address in order, but it cannot complete an
+# install until a 1.1.5-or-newer archive is mirrored. Google Drive serves the
+# bytes to curl; OneDrive answers a non-browser client with HTTP 403, so that
+# entry only helps someone downloading the tarball by hand.
+BACKUP_SOURCE_URLS="
+https://drive.usercontent.google.com/download?id=1k1iaD80IH2ULnV8iEWjeBaznXunM--cx&export=download&confirm=t
+https://1drv.ms/u/c/a465a359eb6dceb4/IQAlOB0rn-7YRIjQwE8nnFwMAS7Z-5xjDo5MVDNteANl05A
+"
 # The install commands this script prints: primary first, backup after it.
 INSTALL_URL="https://onair.letsstreamit.com/install.sh"
 # The backup is the GitHub mirror, which carries the script only — the source

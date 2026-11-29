@@ -5,9 +5,9 @@ host in case the LetsStreamIt domains are unavailable. `install.sh` here is a
 byte-identical copy of `public/install.sh` in the panel source; keep the two in sync.
 
 - **Repository:** `uk-mikey/letsstreamit-installer` (default branch `main`)
-- **File:** `install.sh` — 3,249 lines, 155,880 bytes
+- **File:** `install.sh` — 3,250 lines, 155,892 bytes
 - **Release:** 1.1.5
-- **SHA-256:** `a86bdc94dc0eaee8cd6b456c74d30cf4bdd90e20371a61d24f06d4328ffd97be`
+- **SHA-256:** `c56c386d58136a311de92ea4dc15c51b453625f2ed173445d784134423a7acaa`
 
 ## Install
 
@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/uk-mikey/letsstreamit-installer/mai
 ```sh
 curl -fsSL -o install.sh https://raw.githubusercontent.com/uk-mikey/letsstreamit-installer/main/install.sh
 sha256sum install.sh
-# expected: a86bdc94dc0eaee8cd6b456c74d30cf4bdd90e20371a61d24f06d4328ffd97be
+# expected: c56c386d58136a311de92ea4dc15c51b453625f2ed173445d784134423a7acaa
 ```
 
 ## Download hosts
@@ -41,12 +41,20 @@ sha256sum install.sh
 If the primary domain does not answer, the script uses its own source-tarball fallback, so
 a normal install needs only one reachable URL to start.
 
-The tarball fallback can also try a list of mirrors (`BACKUP_SOURCE_URLS`, tried in order
-when a download from `DEFAULT_SOURCE_URL` fails). **The list ships empty on purpose:** no
-1.1.5 source tarball is published on any reachable host — the `site-source` release carries
-no asset, `letsstreamit-panel` is empty, the FreeBuff hosts are paused for the month, and the
-Wayback Machine has no capture. Listing a 1.1.1 archive would only delay the failure, because
-the 1.1.5 version floor refuses it. Add a 1.1.5-or-newer archive URL to enable the fallback.
+## Backup source archives
+
+The tarball fallback tries these in order when a download from `DEFAULT_SOURCE_URL` fails
+(`BACKUP_SOURCE_URLS` in `install.sh`):
+
+| Host | URL | Fetchable by `curl` |
+| --- | --- | --- |
+| Google Drive | `https://drive.usercontent.google.com/download?id=1k1iaD80IH2ULnV8iEWjeBaznXunM--cx&export=download&confirm=t` | yes — 3,490,566 bytes, `ea3a4e2b…` |
+| OneDrive | `https://1drv.ms/u/c/a465a359eb6dceb4/IQAlOB0rn-7YRIjQwE8nnFwMAS7Z-5xjDo5MVDNteANl05A` | no — HTTP 403 "The request is blocked"; browser only |
+| Google Drive (2026-11-28 snapshot) | `https://drive.usercontent.google.com/download?id=1eJPcTe_MKBAlSQn5oUzYfEP4nqqRXpMa&export=download&confirm=t` | yes — 3,420,754 bytes, `4e3f48d7…` |
+
+Both archives carry `package.json` version 1.1.1, so the script's 1.1.5 version floor refuses
+them — the fallback reaches each host and then stops. Mirroring a 1.1.5-or-newer archive is
+what makes those entries produce an install.
 
 ## Notes
 
