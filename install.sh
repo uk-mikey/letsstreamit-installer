@@ -193,21 +193,19 @@ DEFAULT_SOURCE_URL="https://onair.letsstreamit.com/source"
 # from DEFAULT_SOURCE_URL fails and the operator did not name a SOURCE_URL of
 # their own — an address they typed is theirs to fix, not ours to route around.
 #
-# Each line is a full URL; add another mirror as another line. A mirror is only
-# usable when it carries SCRIPT_RELEASE or newer — check_archive_version below
-# refuses anything older, so a mirror that has fallen behind is skipped with a
-# warning and an install can never go backwards.
+# Each line is a full URL; add a mirror by adding a line. A mirror is only usable
+# when it carries SCRIPT_RELEASE or newer — check_archive_version below refuses
+# anything older, so a mirror that has fallen behind is skipped with a warning
+# and an install can never go backwards.
 #
-# THE ENTRY BELOW IS STALE, SO THIS FALLBACK DOES NOT WORK YET. The only mirrored
-# archive is 1.1.1 (Google Drive) and this script ships 1.1.5: the download will
-# succeed and the version floor will then refuse it. No 1.1.5 source tarball
-# exists anywhere reachable — the site-source release carries no asset, the
-# letsstreamit-panel repository is empty, the FreeBuff hosts are paused for the
-# month, and the Wayback Machine has no capture. Replace the URL below with a
-# 1.1.5-or-newer archive (or delete the line) before counting on this fallback.
-BACKUP_SOURCE_URLS="
-https://drive.google.com/uc?export=download&id=1eJPcTe_MKBAlSQn5oUzYfEP4nqqRXpMa
-"
+# The list ships empty on purpose. No 1.1.5 source tarball is published on any
+# reachable host — the site-source release carries no asset, letsstreamit-panel
+# is empty, the FreeBuff hosts are paused for the month, and the Wayback Machine
+# has no capture — so there is nothing honest to list here. A 1.1.1 archive would
+# download and then be refused by the version floor, which is worse than having no
+# fallback at all: it delays the failure and looks like a working mirror in the
+# log. Add a 1.1.5-or-newer archive URL below to turn the fallback on.
+BACKUP_SOURCE_URLS=""
 # The install commands this script prints: primary first, backup after it.
 INSTALL_URL="https://onair.letsstreamit.com/install.sh"
 # The backup is the GitHub mirror, which carries the script only — the source

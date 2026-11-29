@@ -42,12 +42,11 @@ If the primary domain does not answer, the script uses its own source-tarball fa
 a normal install needs only one reachable URL to start.
 
 The tarball fallback can also try a list of mirrors (`BACKUP_SOURCE_URLS`, tried in order
-when a download from `DEFAULT_SOURCE_URL` fails). **That list is currently stale:** the only
-mirrored archive is 1.1.1 and this script enforces a 1.1.5 floor, so a mirror download is
-refused with a warning instead of being installed. No 1.1.5 source tarball exists on any
-reachable host today — the `site-source` release carries no asset, `letsstreamit-panel` is
-empty, the FreeBuff hosts are paused for the month, and the Wayback Machine has no capture.
-Point the list at a 1.1.5-or-newer archive to make the fallback real.
+when a download from `DEFAULT_SOURCE_URL` fails). **The list ships empty on purpose:** no
+1.1.5 source tarball is published on any reachable host — the `site-source` release carries
+no asset, `letsstreamit-panel` is empty, the FreeBuff hosts are paused for the month, and the
+Wayback Machine has no capture. Listing a 1.1.1 archive would only delay the failure, because
+the 1.1.5 version floor refuses it. Add a 1.1.5-or-newer archive URL to enable the fallback.
 
 ## Notes
 
