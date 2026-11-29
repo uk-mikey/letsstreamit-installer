@@ -189,18 +189,29 @@ APP_DIR_EXPLICIT="${APP_DIR:-}"
 APP_DIR="${APP_DIR:-$PWD}"
 SOURCE_URL="${SOURCE_URL:-}"
 DEFAULT_SOURCE_URL="https://onair.letsstreamit.com/source"
-# The same tarball, from a second host. Only reached when a download from
-# DEFAULT_SOURCE_URL fails and the operator did not name a SOURCE_URL of their
-# own — an address they typed is theirs to fix, not ours to route around.
-# It is a mirror, not a release channel: it can lag the primary (it served 1.1.1
-# while the primary served 1.1.4). download_source refuses an archive older than
-# the installed panel — and, through the SCRIPT_RELEASE floor below, an archive
-# older than the release this installer ships, which also protects fresh installs.
-BACKUP_SOURCE_URL="https://letsstreamit.freebuff.app/source"
+# The same tarball, from mirrors tried in order. Only reached when a download
+# from DEFAULT_SOURCE_URL fails and the operator did not name a SOURCE_URL of
+# their own — an address they typed is theirs to fix, not ours to route around.
+#
+# Each line is a full URL; add another mirror as another line. A mirror is only
+# usable when it carries SCRIPT_RELEASE or newer — check_archive_version below
+# refuses anything older, so a mirror that has fallen behind is skipped with a
+# warning and an install can never go backwards.
+#
+# THE ENTRY BELOW IS STALE, SO THIS FALLBACK DOES NOT WORK YET. The only mirrored
+# archive is 1.1.1 (Google Drive) and this script ships 1.1.5: the download will
+# succeed and the version floor will then refuse it. No 1.1.5 source tarball
+# exists anywhere reachable — the site-source release carries no asset, the
+# letsstreamit-panel repository is empty, the FreeBuff hosts are paused for the
+# month, and the Wayback Machine has no capture. Replace the URL below with a
+# 1.1.5-or-newer archive (or delete the line) before counting on this fallback.
+BACKUP_SOURCE_URLS="
+https://drive.google.com/uc?export=download&id=1eJPcTe_MKBAlSQn5oUzYfEP4nqqRXpMa
+"
 # The install commands this script prints: primary first, backup after it.
 INSTALL_URL="https://onair.letsstreamit.com/install.sh"
 # The backup is the GitHub mirror, which carries the script only — the source
-# tarball keeps its own second host in BACKUP_SOURCE_URL below.
+# tarball keeps its own mirror list in BACKUP_SOURCE_URLS below.
 BACKUP_INSTALL_URL="https://raw.githubusercontent.com/uk-mikey/letsstreamit-installer/main/install.sh"
 # The release this installer ships: the source tree the primary host serves.
 # check_archive_version refuses any archive older than this on every install
@@ -1670,15 +1681,18 @@ download_source() {
      check_archive_checksum "$DEST" "$SOURCE_URL"; then
     return 0
   fi
-  if [ "$SOURCE_GIVEN" = "0" ] && [ -n "$BACKUP_SOURCE_URL" ] && [ "$BACKUP_SOURCE_URL" != "$SOURCE_URL" ]; then
-    warn "could not use $SOURCE_URL — trying the backup host"
-    info "backup: $BACKUP_SOURCE_URL"
-    if x "curl -fsSL --retry 2 -o \"$DEST\" \"$BACKUP_SOURCE_URL\" </dev/null" &&
-       check_archive_version "$DEST" "$BACKUP_SOURCE_URL" &&
-       check_archive_checksum "$DEST" "$BACKUP_SOURCE_URL"; then
-      return 0
-    fi
-    warn "the backup host did not provide a usable archive either"
+  if [ "$SOURCE_GIVEN" = "0" ] && [ -n "$BACKUP_SOURCE_URLS" ]; then
+    for MIRROR in $BACKUP_SOURCE_URLS; do
+      [ "$MIRROR" = "$SOURCE_URL" ] && continue
+      warn "could not use $SOURCE_URL — trying a mirror"
+      info "mirror: $MIRROR"
+      if x "curl -fsSL --connect-timeout 15 --retry 2 -o \"$DEST\" \"$MIRROR\" </dev/null" &&
+         check_archive_version "$DEST" "$MIRROR" &&
+         check_archive_checksum "$DEST" "$MIRROR"; then
+        return 0
+      fi
+    done
+    warn "no mirror provided a usable archive — a mirror must carry $SCRIPT_RELEASE or newer"
   fi
   return 1
 }
