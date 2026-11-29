@@ -38,6 +38,11 @@
 #                               the panel serves its own source, no git involved;
 #                               the Freebuff host serves the same tarball and is
 #                               used automatically when the primary one fails)
+#   MIRROR_FLOOR=installed      what a backup mirror may carry: "installed"
+#                               (default) takes an archive older than this
+#                               installer's release, with a warning, provided it
+#                               is not older than the panel already installed;
+#                               "release" refuses anything below the release.
 #   MANIFEST_URL=https://…      hosted manifest to install/update from — its
 #                               source URL and version are used, so a self-hosted
 #                               feed needs no SOURCE_URL. Every panel serves its
@@ -189,20 +194,25 @@ APP_DIR_EXPLICIT="${APP_DIR:-}"
 APP_DIR="${APP_DIR:-$PWD}"
 SOURCE_URL="${SOURCE_URL:-}"
 DEFAULT_SOURCE_URL="https://onair.letsstreamit.com/source"
+# What a backup mirror may serve. "installed" (default) accepts an archive older
+# than SCRIPT_RELEASE — one warning, then the install continues — as long as it
+# is not older than the panel already on this host. "release" refuses anything
+# below SCRIPT_RELEASE, exactly like the primary host.
+MIRROR_FLOOR="${MIRROR_FLOOR:-installed}"
 # The same tarball, from mirrors tried in order. Only reached when a download
 # from DEFAULT_SOURCE_URL fails and the operator did not name a SOURCE_URL of
 # their own — an address they typed is theirs to fix, not ours to route around.
 #
-# Each line is a full URL; add a mirror by adding a line. A mirror is only usable
-# when it carries SCRIPT_RELEASE or newer — check_archive_version below refuses
-# anything older, so a mirror that has fallen behind is skipped with a warning
-# and an install can never go backwards.
+# Each line is a full URL; add a mirror by adding a line. Both archives mirrored
+# here carry 1.1.1 while this installer ships 1.1.5: they are behind the release
+# floor on purpose. When the primary host is unreachable, installing the
+# published 1.1.1 source beats failing, so check_archive_version warns once and
+# proceeds instead of stopping. It still refuses an archive older than the panel
+# already on the host, so a mirror can never downgrade a machine. Set
+# MIRROR_FLOOR=release to hold mirrors to the primary host's floor again.
 #
-# Both archives mirrored here today carry 1.1.1, so the 1.1.5 floor refuses them:
-# the list is wired and tries each address in order, but it cannot complete an
-# install until a 1.1.5-or-newer archive is mirrored. Google Drive serves the
-# bytes to curl; OneDrive answers a non-browser client with HTTP 403, so that
-# entry only helps someone downloading the tarball by hand.
+# Google Drive serves the bytes to curl; OneDrive answers a non-browser client
+# with HTTP 403, so that entry only helps someone downloading the tarball by hand.
 BACKUP_SOURCE_URLS="
 https://drive.usercontent.google.com/download?id=1k1iaD80IH2ULnV8iEWjeBaznXunM--cx&export=download&confirm=t
 https://1drv.ms/u/c/a465a359eb6dceb4/IQAlOB0rn-7YRIjQwE8nnFwMAS7Z-5xjDo5MVDNteANl05A
@@ -213,11 +223,12 @@ INSTALL_URL="https://onair.letsstreamit.com/install.sh"
 # tarball keeps its own mirror list in BACKUP_SOURCE_URLS below.
 BACKUP_INSTALL_URL="https://raw.githubusercontent.com/uk-mikey/letsstreamit-installer/main/install.sh"
 # The release this installer ships: the source tree the primary host serves.
-# check_archive_version refuses any archive older than this on every install
-# path. Updates also compare against the installed panel, but a fresh install
-# has nothing installed — without this floor it would take whatever a lagging
-# mirror serves. Bump with each release; scripts/verify-installer.ts pins this
-# to package.json.
+# check_archive_version refuses any archive older than this from the primary host
+# and from any SOURCE_URL an operator names. A mirror may be older while
+# MIRROR_FLOOR=installed (the default) — it says so and proceeds — because the
+# only published archive is 1.1.1; the installed-version comparison still runs,
+# so nothing is ever downgraded. Bump with each release;
+# scripts/verify-installer.ts pins this to package.json.
 SCRIPT_RELEASE="1.1.5"
 # A hosted manifest (src/lib/hosted-manifest.ts) can supply the source URL and the
 # version being installed; an explicit SOURCE_URL always wins over it.
@@ -1599,16 +1610,25 @@ archive_version() {
 }
 
 # 0 = the archive may be installed, 1 = refuse it (older than the release floor
-# or older than what is installed).
+# or older than what is installed). $3="1" marks the call as a backup mirror,
+# which may sit below the release floor when MIRROR_FLOOR=installed.
 check_archive_version() {
   [ "$DRY_RUN" = "1" ] && return 0
   GUARD_ARCHIVE="$(archive_version "$1" || true)"
   [ -n "$GUARD_ARCHIVE" ] || return 0
-  # Release floor: this installer ships $SCRIPT_RELEASE, so no install path —
-  # fresh install or update — may fetch an older build.
+  # Release floor. The primary host, and any SOURCE_URL an operator names, must
+  # not serve anything older than this installer. A backup mirror may, while
+  # MIRROR_FLOOR=installed: the only published archive is 1.1.1 against a 1.1.5
+  # installer, and an older working panel beats a failed install. The
+  # installed-version comparison below still refuses to go backwards, so this can
+  # only fill a fresh install or move a host forward.
   if version_newer "$SCRIPT_RELEASE" "$GUARD_ARCHIVE"; then
-    warn "refusing the archive from $2: it carries $GUARD_ARCHIVE but this installer ships $SCRIPT_RELEASE — installs must not go backwards"
-    return 1
+    if [ "${3:-0}" = "1" ] && [ "${MIRROR_FLOOR:-installed}" != "release" ]; then
+      warn "mirror $2 carries $GUARD_ARCHIVE, older than the $SCRIPT_RELEASE this installer ships — accepting it because the primary host is unreachable (set MIRROR_FLOOR=release to refuse)"
+    else
+      warn "refusing the archive from $2: it carries $GUARD_ARCHIVE but this installer ships $SCRIPT_RELEASE — installs must not go backwards"
+      return 1
+    fi
   fi
   [ -f "$APP_DIR/package.json" ] || { info "source version $GUARD_ARCHIVE (fresh install)"; return 0; }
   GUARD_INSTALLED="$(json_string "$APP_DIR/package.json" version)"
@@ -1669,10 +1689,12 @@ check_archive_checksum() {
   return 0
 }
 
-# Download a source tarball to $1, falling back to the backup host once when the
-# primary one does not answer — or answers with an archive below the release
-# floor, older than the installed panel, or whose sha256 is not the one the
-# release document pins, all of which the guards above refuse.
+# Download a source tarball to $1, falling back to the mirrors in
+# BACKUP_SOURCE_URLS when the primary one does not answer — or answers with an
+# archive below the release floor, older than the installed panel, or whose
+# sha256 is not the one the release document pins, all of which the guards above
+# refuse. Mirrors may sit below the release floor (see MIRROR_FLOOR) but never
+# below the installed panel.
 download_source() {
   DEST="$1"
   if x "curl -fsSL --retry 2 -o \"$DEST\" \"$SOURCE_URL\" </dev/null" &&
@@ -1686,7 +1708,7 @@ download_source() {
       warn "could not use $SOURCE_URL — trying a mirror"
       info "mirror: $MIRROR"
       if x "curl -fsSL --connect-timeout 15 --retry 2 -o \"$DEST\" \"$MIRROR\" </dev/null" &&
-         check_archive_version "$DEST" "$MIRROR" &&
+         check_archive_version "$DEST" "$MIRROR" 1 &&
          check_archive_checksum "$DEST" "$MIRROR"; then
         return 0
       fi
