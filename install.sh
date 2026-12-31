@@ -213,7 +213,7 @@ MIRROR_FLOOR="${MIRROR_FLOOR:-installed}"
 # not older than the panel already on the host, and "release" holds mirrors to
 # the primary host's floor instead.
 BACKUP_SOURCE_URLS="
-https://github.com/uk-mikey/letsstreamit-panel/releases/download/v1.1.12/letsstreamit-full-backup-2026-12-12-1.1.12.tar.gz
+https://github.com/uk-mikey/letsstreamit-panel/releases/download/v1.1.13/letsstreamit-full-backup-2026-12-31-1.1.13.tar.gz
 https://drive.usercontent.google.com/download?id=1jhs_aRMwTs8BwoiGEd4sCkJ49B7p9kUH&export=download&confirm=t
 https://1drv.ms/u/c/a465a359eb6dceb4/IQCwohSsuKjESJhfQWTkTWIgAQp1cW5LZne96HTsd50gbaQ?download=1
 "
@@ -232,7 +232,7 @@ https://1drv.ms/u/c/a465a359eb6dceb4/IQBWOrpabVHJQpwbEe-J9YxwAVgbOTrPXqIeepRskqL
 # MIRROR_FLOOR=installed (the default) — it says so and proceeds — and the
 # installed-version comparison still runs, so nothing is ever downgraded. Bump
 # with each release; scripts/verify-installer.ts pins this to package.json.
-SCRIPT_RELEASE="1.1.12"
+SCRIPT_RELEASE="1.1.13"
 # The exact bytes of the archive that release publishes: what every host in
 # BACKUP_SOURCE_URLS serves, and what the primary host is expected to serve.
 # check_archive_sha refuses anything else, so a truncated download, a provider's
@@ -240,7 +240,7 @@ SCRIPT_RELEASE="1.1.12"
 # version string is never unpacked over a panel — the version guard cannot see
 # any of those. Bump with each release, next to the archive's filename.
 if [ -n "${SOURCE_SHA256:-}" ]; then SOURCE_SHA256_GIVEN=1; else SOURCE_SHA256_GIVEN=0; fi
-SOURCE_SHA256="${SOURCE_SHA256:-073c1b8c905c066a7c79a3f14810f0001d2ed8f37e9a195e7fbc7077d353ba6c}"
+SOURCE_SHA256="${SOURCE_SHA256:-a2765db073731a78c7fdcd9ec679b82ca7330562f74b577fd080addf533ab7e1}"
 # A hosted manifest (src/lib/hosted-manifest.ts) can supply the source URL and the
 # version being installed; an explicit SOURCE_URL always wins over it.
 MANIFEST_URL="${MANIFEST_URL:-}"
